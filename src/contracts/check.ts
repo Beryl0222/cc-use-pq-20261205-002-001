@@ -73,12 +73,9 @@ export function enumeration<T extends string>(value: unknown, options: readonly 
   return value as T;
 }
 
-export function power(value: unknown, path: string): number {
-  const n = integer(value, 2, 128, path);
-  if ((n & (n - 1)) !== 0) {
-    throw new LabError('radix', path + ' 须为二次幂');
-  }
-  return n;
+export function dimension(value: unknown, path: string): number {
+  // 允许任意 2 至 128 的整数边长；是否为二次幂由 FFT 计划自行决定执行方式。
+  return integer(value, 2, 128, path);
 }
 
 export function boolean(value: unknown, path: string): boolean {

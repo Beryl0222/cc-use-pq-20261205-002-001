@@ -1,5 +1,6 @@
 import type { Experiment } from '../contracts/experiment.js';
 import { compile, type Group } from './compile.js';
+import { transformOperations } from './schedule.js';
 
 export interface CostRow {
   stages: string[];
@@ -17,7 +18,13 @@ export interface CostProfile {
   total: Omit<CostRow, 'domain' | 'stages' | 'checkpoint'>;
 }
 
-function estimate(group: Group, cells: number, logarithm: number, frames: number, cached: Set<string>): CostRow {
+function estimate(
+  group: Group,
+  cells: number,
+  transformWork: number,
+  frames: number,
+  cached: Set<string>,
+): CostRow {
   const row: CostRow = {
     stages: group.items.map(stage => stage.id),
     domain: group.kind,
@@ -33,7 +40,7 @@ function estimate(group: Group, cells: number, logarithm: number, frames: number
     return row;
   }
   row.transformPairs = frames;
-  row.butterflyOperations = frames * cells * logarithm;
+  row.butterflyOperations = frames * transformWork;
   row.coefficientEvaluations = cells * frames * group.items.length;
   if (cached.has(group.key)) {
     row.intermediateBuffers = 1;
@@ -48,9 +55,12 @@ export function costProfile(spec: Experiment): CostProfile {
   const cached = new Set(plan.resident);
   const resident = new Set(plan.resident);
   const cells = spec.grid.width * spec.grid.height;
-  const logarithm = Math.log2(cells);
+  // 二次幂网格下等于旧的 cells·log2(cells) 统计；混合长度时按各轴真实方法统计。
+  const transformWork = plan.fft
+    ? transformOperations(plan.fft, spec.grid)
+    : cells * Math.log2(cells);
   const rows = plan.groups.map(group => {
-    const row = estimate(group, cells, logarithm, spec.frames.length, cached);
+    const row = estimate(group, cells, transformWork, spec.frames.length, cached);
     if (group.kind === 'spectral' && resident.has(group.key) && row.intermediateBuffers === 0) {
       row.coefficientEvaluations = 0;
     }

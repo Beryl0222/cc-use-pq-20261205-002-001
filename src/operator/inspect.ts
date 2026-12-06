@@ -56,6 +56,7 @@ export function inspect(spec: Experiment) {
     frames: spec.frames.map(frame => frame.id),
     stages: spec.stages.map(stage => stage.id),
     retained: plan.groups.flatMap(group => group.kind === 'spectral' ? [measureBand(spec, group.items)] : []),
+    fft: plan.fft,
     plan,
     cost: costProfile(spec),
   };

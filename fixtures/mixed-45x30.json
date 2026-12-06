@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "name": "mixed-45x30",
+  "grid": {
+    "width": 45,
+    "height": 30,
+    "pitchX": 0.1,
+    "pitchY": 0.12
+  },
+  "wavelength": 0.4,
+  "frames": [
+    {
+      "id": "boundary",
+      "kind": "plane",
+      "binX": 2,
+      "binY": 1,
+      "amplitude": 2,
+      "phase": 0
+    },
+    {
+      "id": "inside",
+      "kind": "plane",
+      "binX": 1,
+      "binY": 1,
+      "amplitude": 2,
+      "phase": 0
+    },
+    {
+      "id": "corner",
+      "kind": "plane",
+      "binX": -3,
+      "binY": 2,
+      "amplitude": 1,
+      "phase": 0.4
+    }
+  ],
+  "stages": [
+    {
+      "id": "edge",
+      "kind": "propagate",
+      "distance": 0.2,
+      "cutoff": 0.22
+    },
+    {
+      "id": "tighter",
+      "kind": "propagate",
+      "distance": 0.2,
+      "cutoff": 0.18
+    },
+    {
+      "id": "gain",
+      "kind": "gain",
+      "amplitude": 0.8,
+      "phase": 0.2
+    },
+    {
+      "id": "steer",
+      "kind": "tilt",
+      "binX": 3,
+      "binY": -2
+    }
+  ],
+  "regions": [
+    {
+      "id": "core",
+      "left": 5,
+      "top": 4,
+      "right": 40,
+      "bottom": 26
+    },
+    {
+      "id": "strip",
+      "left": 0,
+      "top": 10,
+      "right": 45,
+      "bottom": 20
+    }
+  ],
+  "focus": [
+    "tighter",
+    "gain"
+  ],
+  "settings": {
+    "precision": "float64",
+    "fuse": true,
+    "memoryBytes": 4194304,
+    "reference": "separable",
+    "tolerances": {
+      "abs": 1e-8,
+      "rel": 1e-7,
+      "energy": 1e-7,
+      "denominator": 1e-10
+    }
+  }
+}

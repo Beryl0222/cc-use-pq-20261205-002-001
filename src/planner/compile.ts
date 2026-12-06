@@ -1,7 +1,7 @@
 import { LabError } from '../contracts/check.js';
 import type { Experiment, Stage } from '../contracts/experiment.js';
-import { fftBytes } from '../kernels/fft.js';
 import { responseKey, type Local, type Propagation } from '../kernels/transfer.js';
+import { planFft, type FftSchedule } from './schedule.js';
 
 export type Group =
   | { kind: 'spectral'; items: Propagation[]; checkpoint: string | null; key: string }
@@ -11,6 +11,7 @@ export interface Plan {
   groups: Group[];
   fieldBytes: number;
   fftBytes: number;
+  fft: FftSchedule | null;
   resident: string[];
   tableBytes: number;
   peakBytes: number;
@@ -82,9 +83,21 @@ export function compile(spec: Experiment): Plan {
   const schedule = groups(spec);
   const fieldBytes = spec.grid.width * spec.grid.height * 2 * (spec.settings.precision === 'float32' ? 4 : 8);
   const transforms = schedule.filter(group => group.kind === 'spectral').length;
-  const transformBytes = transforms ? fftBytes(spec.grid, spec.settings.precision) : 0;
-  const base = fieldBytes + transformBytes;
   const limit = spec.settings.memoryBytes;
+  let fft: FftSchedule | null = null;
+  let transformBytes = 0;
+  if (transforms) {
+    try {
+      fft = planFft(spec.grid, spec.settings.precision, limit - fieldBytes);
+    } catch (error) {
+      if (error instanceof RangeError) {
+        throw new LabError('budget', '候选算子需要至少 ' + fieldBytes + ' 个场缓冲字节加上 FFT 缓冲，预算仅 ' + limit + '：' + error.message);
+      }
+      throw error;
+    }
+    transformBytes = fft.fftBytes;
+  }
+  const base = fieldBytes + transformBytes;
   if (limit < base) {
     throw new LabError('budget', '候选算子需要至少 ' + base + ' 个缓冲字节，预算仅 ' + limit);
   }
@@ -93,6 +106,7 @@ export function compile(spec: Experiment): Plan {
     groups: schedule,
     fieldBytes,
     fftBytes: transformBytes,
+    fft,
     resident,
     tableBytes: resident.length * fieldBytes,
     peakBytes: base + resident.length * fieldBytes,

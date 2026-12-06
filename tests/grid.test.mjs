@@ -22,9 +22,17 @@ test('accepts independent row and column pitch and preserves stage order', () =>
 
 test('invalid geometry, units and ambiguous keys are rejected before allocating buffers', () => {
   const malformed = fixture();
-  malformed.grid.width = 6;
-  assert.throws(() => readExperiment(malformed), { code: 'radix' });
+  malformed.grid.width = 129;
+  assert.throws(() => readExperiment(malformed), { code: 'number' });
+  malformed.grid.width = 10;
+  malformed.grid.height = 45;
+  malformed.settings.reference = 'separable';
+  const mixed = readExperiment(malformed);
+  assert.equal(mixed.grid.width, 10);
+  assert.equal(mixed.grid.height, 45);
   malformed.grid.width = 8;
+  malformed.grid.height = 4;
+  malformed.settings.reference = 'direct';
   malformed.grid.pitchY = 0;
   assert.throws(() => readExperiment(malformed), { code: 'number' });
   malformed.grid.pitchY = 1;

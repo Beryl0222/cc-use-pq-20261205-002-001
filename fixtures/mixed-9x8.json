@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "name": "mixed-9x8",
+  "grid": {
+    "width": 9,
+    "height": 8,
+    "pitchX": 0.5,
+    "pitchY": 0.5
+  },
+  "wavelength": 0.4,
+  "frames": [
+    {
+      "id": "kept",
+      "kind": "plane",
+      "binX": 1,
+      "binY": 0,
+      "amplitude": 1,
+      "phase": 0
+    },
+    {
+      "id": "dropped",
+      "kind": "plane",
+      "binX": 2,
+      "binY": 2,
+      "amplitude": 1,
+      "phase": 0
+    },
+    {
+      "id": "wrap-tone",
+      "kind": "plane",
+      "binX": 3,
+      "binY": 0,
+      "amplitude": 1,
+      "phase": 0
+    },
+    {
+      "id": "pulse",
+      "kind": "impulse",
+      "x": 4,
+      "y": 3,
+      "amplitude": 1.2,
+      "phase": 0.1
+    }
+  ],
+  "stages": [
+    {
+      "id": "cut",
+      "kind": "propagate",
+      "distance": 0.25,
+      "cutoff": 0.15
+    },
+    {
+      "id": "steer",
+      "kind": "tilt",
+      "binX": 3,
+      "binY": 0
+    }
+  ],
+  "regions": [
+    {
+      "id": "core",
+      "left": 1,
+      "top": 1,
+      "right": 8,
+      "bottom": 7
+    },
+    {
+      "id": "edge",
+      "left": 0,
+      "top": 0,
+      "right": 9,
+      "bottom": 2
+    }
+  ],
+  "focus": [
+    "cut"
+  ],
+  "settings": {
+    "precision": "float64",
+    "fuse": true,
+    "memoryBytes": 4194304,
+    "reference": "direct",
+    "tolerances": {
+      "abs": 1e-8,
+      "rel": 1e-7,
+      "energy": 1e-7,
+      "denominator": 1e-10
+    }
+  }
+}

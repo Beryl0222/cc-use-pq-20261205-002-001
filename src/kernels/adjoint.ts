@@ -1,9 +1,10 @@
 import type { Experiment, Stage } from '../contracts/experiment.js';
 import { Field, fill, product } from '../grid/field.js';
 import { power, Sum } from '../grid/readout.js';
-import { FFT, fftBytes } from './fft.js';
+import { FFT } from './fft.js';
 import { response, spatial, type Propagation } from './transfer.js';
 import { LabError } from '../contracts/check.js';
+import { compile } from '../planner/compile.js';
 import { CandidateOperator } from '../operator/candidate.js';
 
 export interface InnerProduct {
@@ -91,7 +92,8 @@ export function verifyAdjoint(spec: Experiment, input: string, probe: string): A
   const src = Field.allocate(spec.grid, spec.settings.precision);
   const target = Field.allocate(spec.grid, spec.settings.precision);
   const needsFft = spec.stages.some(stage => stage.kind === 'propagate');
-  const adjointFft = needsFft ? fftBytes(spec.grid, spec.settings.precision) : 0;
+  const plan = compile(spec);
+  const adjointFft = needsFft ? plan.fftBytes : 0;
   fill(src, spec.frames[i]!.pattern);
   fill(target, spec.frames[j]!.pattern);
   const targetNorm = norm(target);
@@ -103,7 +105,12 @@ export function verifyAdjoint(spec: Experiment, input: string, probe: string): A
   }
   const forwardPair = dot(propagation.value, target);
   const imageNorm = norm(propagation.value);
-  const fft = needsFft ? new FFT(spec.grid, spec.settings.precision) : undefined;
+  const fft = needsFft
+    ? new FFT(spec.grid, spec.settings.precision, {
+      row: plan.fft!.row.selected,
+      column: plan.fft!.column.selected,
+    })
+    : undefined;
   for (const stage of [...spec.stages].reverse()) {
     if (stage.kind === 'propagate') {
       spectralAdjoint(fft!, target, spec, stage);

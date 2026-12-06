@@ -91,6 +91,7 @@ export function benchmark(spec: Experiment, samples: number, warmups: number) {
     precision: spec.settings.precision,
     fused: spec.settings.fuse,
     peakBytes: candidate.plan.peakBytes,
+    fft: candidate.plan.fft,
     setupMs,
     warmups,
     times: distribution(times),

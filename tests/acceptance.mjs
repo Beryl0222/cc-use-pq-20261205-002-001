@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run, fixture } from './support.mjs';
@@ -42,12 +42,71 @@ try {
   assert.equal(retried.counters.tableBuilds, 0);
   assert.equal(retried.plan.peakBytes, tight.settings.memoryBytes);
   assert.ok(Math.abs(retried.frames[0].output.energy - report.frames[0].output.energy) < 1e-8);
+
+  // 混合长宽（两轴均为奇数、质因数较少）：边界频点与原网格 DFT 对照。
+  const odd = 'fixtures/mixed-45x30.json';
+  const oddInspect = run(['inspect', odd]);
+  assert.equal(oddInspect.shape.width, 45);
+  assert.equal(oddInspect.shape.height, 30);
+  assert.deepEqual(
+    [oddInspect.fft.row.selected, oddInspect.fft.column.selected],
+    ['bluestein', 'bluestein'],
+  );
+  const oddMode = run(['mode', odd, 'boundary']);
+  assert.ok(Math.abs(oddMode.measures[0].expectedEnergy - 5400) < 1e-9);
+  assert.equal(oddMode.measures[1].expectedEnergy, 0);
+  const oddFast = run(['verify', odd]);
+  assert.equal(oddFast.passed, true);
+  // 紧预算只够较慢的原网格直接 DFT：启动前可见策略，网格与误差不变。
+  const tightOdd = JSON.parse(readFileSync(odd, 'utf8'));
+  tightOdd.settings.memoryBytes = 26000;
+  const oddTightPath = join(folder, 'odd-tight.json');
+  writeFileSync(oddTightPath, JSON.stringify(tightOdd));
+  const oddCompact = run(['verify', oddTightPath]);
+  assert.equal(oddCompact.plan.fft.strategy, 'compact');
+  assert.deepEqual(
+    [oddCompact.plan.fft.row.selected, oddCompact.plan.fft.column.selected],
+    ['direct', 'direct'],
+  );
+  assert.equal(oddCompact.width, 45);
+  assert.equal(oddCompact.height, 30);
+  for (const [i, frame] of oddFast.frames.entries()) {
+    assert.ok(Math.abs(frame.output.energy - oddCompact.frames[i].output.energy) < 1e-9);
+  }
+  const impossibleOdd = join(folder, 'odd-broke.json');
+  tightOdd.settings.memoryBytes = 24000;
+  writeFileSync(impossibleOdd, JSON.stringify(tightOdd));
+  assert.equal(run(['verify', impossibleOdd], 2).code, 'budget');
+
+  // 仅一轴不规整（9x8，8 仍为二次幂）：工作区决策与候选结果。
+  const one = 'fixtures/mixed-9x8.json';
+  const oneInspect = run(['inspect', one]);
+  assert.equal(oneInspect.fft.row.selected, 'bluestein');
+  assert.equal(oneInspect.fft.column.selected, 'radix2');
+  const oneVerify = run(['verify', one]);
+  assert.equal(oneVerify.passed, true);
+  const variantsPath = join(folder, 'variants-9x8.json');
+  writeFileSync(variantsPath, JSON.stringify([
+    { id: 'fast', precision: 'float64', fuse: true, memoryBytes: 4096 },
+    { id: 'small', precision: 'float64', fuse: true, memoryBytes: 1700 },
+    { id: 'broke', precision: 'float64', fuse: true, memoryBytes: 1200 },
+  ]));
+  const comparison = run(['compare', one, variantsPath]);
+  assert.deepEqual(comparison.order.map(row => row.verdict), ['pass', 'pass', 'memory']);
+  assert.equal(comparison.order[0].fft.row.selected, 'bluestein');
+  assert.equal(comparison.order[1].fft.row.selected, 'direct');
+  assert.equal(run(['adjoint', one, 'pulse', 'kept']).passed, true);
+  const issuedOdd = run(['issue', odd, join(folder, 'odd-evidence')]);
+  assert.equal(run(['replay', join(folder, 'odd-evidence'), issuedOdd.manifestSha]).passed, true);
+
   console.log(JSON.stringify({
     experiment: plan.name,
     frames: checked.frames,
     transforms: report.counters.transforms,
     manifest: receipt.manifestSha,
     budgetRecovered: retried.passed,
+    oddGrid: { strategy: oddCompact.plan.fft.strategy, methods: [oddCompact.plan.fft.row.selected, oddCompact.plan.fft.column.selected] },
+    oneIrregular: comparison.preferred,
   }));
 } finally {
   rmSync(folder, { recursive: true, force: true });

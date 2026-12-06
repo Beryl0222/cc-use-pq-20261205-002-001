@@ -1,5 +1,6 @@
 import type { Experiment, Stage } from '../contracts/experiment.js';
 import { Field } from '../grid/field.js';
+import { signedBin } from './transfer.js';
 
 export class Reference {
   private readonly work: Field;
@@ -107,7 +108,7 @@ export class Reference {
     }
     const { width, height, pitchX, pitchY } = this.spec.grid;
     const wave = this.spec.wavelength;
-    const indexSigned = (i: number, n: number) => ((i + n / 2) % n) - n / 2;
+    const indexSigned = (i: number, n: number) => signedBin(i, n);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         let length = 1;

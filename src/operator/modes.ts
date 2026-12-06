@@ -21,7 +21,8 @@ interface StageMode {
 }
 
 export function wrapBin(value: number, length: number): number {
-  const half = length / 2;
+  // 整数取模，奇偶长度都成立；负数频点在偶长 Nyquist 处保留负号。
+  const half = Math.floor(length / 2);
   const modulo = ((value + half) % length + length) % length;
   return modulo - half;
 }

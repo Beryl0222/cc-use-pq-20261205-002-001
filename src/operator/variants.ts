@@ -17,6 +17,7 @@ export interface CandidateResult {
   transforms: number | null;
   weightCalculations: number | null;
   worstError: number | null;
+  fft: import('../planner/schedule.js').FftSchedule | null;
   failedFrames: string[];
   detail: string | null;
 }
@@ -54,6 +55,7 @@ function rejected(variant: Variant, error: LabError): CandidateResult {
     transforms: null,
     weightCalculations: null,
     worstError: null,
+    fft: null,
     failedFrames: [],
     detail: error.message,
   };
@@ -76,6 +78,7 @@ function summary(variant: Variant, report: Verification): CandidateResult {
     transforms: report.counters.transforms,
     weightCalculations: report.counters.calculatedWeights + tableCells,
     worstError,
+    fft: report.plan.fft,
     failedFrames: report.frames.filter(frame => !frame.passed).map(frame => frame.id),
     detail: null,
   };

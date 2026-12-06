@@ -1,4 +1,4 @@
-import { boolean, enumeration, identifier, integer, keys, LabError, list, power, real, record, unique } from './check.js';
+import { boolean, dimension, enumeration, identifier, integer, keys, LabError, list, real, record, unique } from './check.js';
 
 export type Precision = 'float64' | 'float32';
 export interface Shape {
@@ -79,9 +79,11 @@ function polar(input: Record<string, unknown>, label: string) {
 }
 
 function bins(input: Record<string, unknown>, shape: Shape, label: string) {
+  // 原网格整数频点：偶数长度 Nyquist 取负号（[-n/2, n/2-1]）；
+  // 奇数长度两端对称（[-(n-1)/2, (n-1)/2]）。
   return {
-    binX: integer(input.binX, -shape.width / 2, shape.width / 2 - 1, label + '.binX'),
-    binY: integer(input.binY, -shape.height / 2, shape.height / 2 - 1, label + '.binY'),
+    binX: integer(input.binX, -Math.floor(shape.width / 2), Math.floor((shape.width - 1) / 2), label + '.binX'),
+    binY: integer(input.binY, -Math.floor(shape.height / 2), Math.floor((shape.height - 1) / 2), label + '.binY'),
   };
 }
 
@@ -171,8 +173,8 @@ export function readExperiment(value: unknown): Experiment {
   const grid = record(row.grid, 'grid');
   keys(grid, ['width', 'height', 'pitchX', 'pitchY'], 'grid');
   const shape = {
-    width: power(grid.width, 'grid.width'),
-    height: power(grid.height, 'grid.height'),
+    width: dimension(grid.width, 'grid.width'),
+    height: dimension(grid.height, 'grid.height'),
     pitchX: real(grid.pitchX, 1e-8, 1, 'grid.pitchX'),
     pitchY: real(grid.pitchY, 1e-8, 1, 'grid.pitchY'),
   };

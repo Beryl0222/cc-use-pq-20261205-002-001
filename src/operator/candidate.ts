@@ -35,7 +35,11 @@ export class CandidateOperator {
     this.plan = compile(experiment);
     this.field = Field.allocate(experiment.grid, experiment.settings.precision);
     if (this.plan.transformsPerFrame) {
-      this.fft = new FFT(experiment.grid, experiment.settings.precision);
+      const schedule = this.plan.fft!;
+      this.fft = new FFT(experiment.grid, experiment.settings.precision, {
+        row: schedule.row.selected,
+        column: schedule.column.selected,
+      });
     }
     const resident = new Set(this.plan.resident);
     for (const group of this.plan.groups) {
